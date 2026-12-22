@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Part-Time Manager - 103万の壁</title>
+    <title>Part-Time Manager - シフト・給与の概算</title>
     <style>
         :root {
             --primary: #FF9800;
             --danger: #F44336;
-            --safe: #4CAF50;
             --bg: #f5f5f5;
             --accent: #2196F3;
         }
@@ -42,12 +41,10 @@
         .stat-value { font-size: 24px; font-weight: bold; color: #333; }
         .stat-value span { font-size: 14px; font-weight: normal; color: #777; }
 
-        /* 壁メーター */
-        .wall-container { width: 100%; margin-top: 10px; }
-        .wall-bar-bg { height: 20px; background: #eee; border-radius: 10px; overflow: hidden; position: relative; }
-        .wall-bar-fill { height: 100%; background: var(--safe); width: 0%; transition: width 0.5s, background 0.3s; }
-        .wall-label { display: flex; justify-content: space-between; font-size: 11px; color: #777; margin-top: 5px; }
-        .alert-msg { color: var(--danger); font-weight: bold; font-size: 12px; text-align: center; height: 18px; margin-top: 5px; }
+        /* 給与見込みの補足 */
+        .estimate-note { width: 100%; padding: 12px; box-sizing: border-box; background: #f5f5f5; border-radius: 8px; font-size: 12px; line-height: 1.6; color: #555; }
+        .estimate-note p { margin: 0 0 6px; }
+        .estimate-note a { color: #1565C0; }
 
         /* カレンダー */
         .calendar-container {
@@ -125,23 +122,19 @@
 
     <div class="dashboard">
         <div class="stat-card">
-            <div class="stat-title">今月の給料</div>
+            <div class="stat-title">表示月の給与見込み</div>
             <div class="stat-value" id="month-salary">0<span>円</span></div>
         </div>
         <div class="stat-card">
-            <div class="stat-title">今年の累計</div>
+            <div class="stat-title">表示年の給与見込み</div>
             <div class="stat-value" id="year-salary">0<span>円</span></div>
         </div>
         
-        <div class="wall-container">
-            <div class="wall-label">
-                <span>扶養内 (0円)</span>
-                <span>壁 (103万円)</span>
-            </div>
-            <div class="wall-bar-bg">
-                <div class="wall-bar-fill" id="wall-bar"></div>
-            </div>
-            <div class="alert-msg" id="wall-alert"></div>
+        <div class="estimate-note">
+            <p>入力したシフトの勤務日を基準に、時給×勤務時間で給与の見込みを計算します。実際の支給額・支給日とは異なる場合があります。</p>
+            <p>このツールでは扶養・税額・社会保険の判定はできません。制度ごとの要件は公的な案内をご確認ください。</p>
+            <a href="https://www.nta.go.jp/publication/pamph/gensen/2026kaisei.pdf" target="_blank" rel="noopener noreferrer">国税庁：令和8年度の税制改正</a> ／
+            <a href="https://www.mhlw.go.jp/web/t_doc?dataId=00tc9250&amp;dataType=1&amp;pageNo=1" target="_blank" rel="noopener noreferrer">厚生労働省：健康保険の被扶養者認定</a>
         </div>
     </div>
 
@@ -228,7 +221,6 @@
         let currentDate = new Date();
         let shifts = {}; 
         let selectedDateStr = "";
-        const WALL_LIMIT = 1030000;
 
         function init() {
             loadData();
@@ -281,7 +273,7 @@
         }
 
         function changeMonth(diff) {
-            currentDate.setMonth(currentDate.getMonth() + diff);
+            currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + diff, 1);
             renderCalendar();
             updateDashboard();
         }
@@ -302,21 +294,6 @@
             document.getElementById('month-salary').innerHTML = `${monthTotal.toLocaleString()}<span>円</span>`;
             document.getElementById('year-salary').innerHTML = `${yearTotal.toLocaleString()}<span>円</span>`;
 
-            const percent = Math.min((yearTotal / WALL_LIMIT) * 100, 100);
-            const bar = document.getElementById('wall-bar');
-            bar.style.width = `${percent}%`;
-
-            const alertMsg = document.getElementById('wall-alert');
-            if (percent >= 100) {
-                bar.style.background = "#F44336";
-                alertMsg.innerText = "⚠️ 103万円を超えています！扶養控除に注意！";
-            } else if (percent >= 90) {
-                bar.style.background = "#FF9800";
-                alertMsg.innerText = "⚠️ もうすぐ103万円の壁です！";
-            } else {
-                bar.style.background = "#4CAF50";
-                alertMsg.innerText = `あと ${(WALL_LIMIT - yearTotal).toLocaleString()}円 稼げます`;
-            }
         }
 
         // --- 通常モーダル ---
